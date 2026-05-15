@@ -1,0 +1,579 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>SoundSync Desktop</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family: Arial, sans-serif;
+      }
+      body {
+        background: #fff;
+        padding: 24px;
+        font-size: 14px;
+        color: #111;
+      }
+      h1 {
+        font-size: 22px;
+        font-weight: bold;
+        margin-bottom: 4px;
+      }
+      .sub {
+        color: #888;
+        font-size: 12px;
+        margin-bottom: 24px;
+      }
+      .section {
+        border: 1px solid #ddd;
+        padding: 16px;
+        margin-bottom: 16px;
+      }
+      label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 4px;
+        margin-top: 10px;
+      }
+      input,
+      select {
+        width: 100%;
+        border: 1px solid #ccc;
+        padding: 8px;
+        font-size: 13px;
+      }
+      button.primary {
+        width: 100%;
+        background: #000;
+        color: #fff;
+        border: none;
+        padding: 10px;
+        font-size: 13px;
+        cursor: pointer;
+        margin-top: 12px;
+      }
+      button.primary:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      button.secondary {
+        background: #fff;
+        color: #000;
+        border: 1px solid #ccc;
+        padding: 6px 12px;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      button.sm {
+        width: auto;
+        padding: 8px 12px;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      .error {
+        color: #c53030;
+        font-size: 12px;
+        margin-top: 8px;
+        padding: 8px;
+        border: 1px solid #fed7d7;
+        background: #fff5f5;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-top: 10px;
+      }
+      .row input {
+        margin: 0;
+        flex: 1;
+      }
+      .hidden {
+        display: none;
+      }
+      .dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        margin-right: 6px;
+        background: #ccc;
+      }
+      .dot.green {
+        background: #38a169;
+      }
+      .dot.yellow {
+        background: #d69e2e;
+      }
+      .progress-wrap {
+        margin-top: 10px;
+      }
+      .progress-label {
+        font-size: 11px;
+        color: #666;
+        margin-bottom: 3px;
+      }
+      .progress-bar {
+        background: #eee;
+        height: 6px;
+      }
+      .progress-fill {
+        background: #000;
+        height: 6px;
+        width: 0%;
+        transition: width 0.2s;
+      }
+      .log {
+        background: #f9f9f9;
+        border: 1px solid #eee;
+        padding: 8px;
+        font-size: 11px;
+        color: #555;
+        font-family: monospace;
+        max-height: 130px;
+        overflow-y: auto;
+        margin-top: 10px;
+      }
+      .log p {
+        margin-bottom: 2px;
+      }
+      .top-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+      .mode-toggle-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        margin-top: 10px;
+        margin-bottom: 4px;
+      }
+
+      .version-container {
+        max-height: 150px;
+        overflow-y: auto;
+        border: 1px solid #eee;
+        background: #fafafa;
+        margin-top: 8px;
+      }
+      .version-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px;
+        border-bottom: 1px solid #eee;
+        font-size: 12px;
+      }
+      .version-item:last-child {
+        border-bottom: none;
+      }
+      .version-item button {
+        background: #333;
+        color: white;
+        border: none;
+        padding: 4px 8px;
+        font-size: 10px;
+        cursor: pointer;
+      }
+      .version-item button:hover {
+        background: #000;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>SoundSync</h1>
+    <p class="sub">DAW Version Control — Desktop Agent</p>
+
+    <div id="loginSection" class="section">
+      <h2 style="font-size: 14px; font-weight: 600; margin-bottom: 8px">
+        Login to your SoundSync account
+      </h2>
+      <div id="loginError" class="error hidden"></div>
+      <label>Email</label>
+      <input type="email" id="emailInput" placeholder="your@email.com" />
+      <label>Password</label>
+      <input type="password" id="passwordInput" placeholder="••••••••" />
+      <button class="primary" id="loginBtn" onclick="handleLogin()">
+        Login
+      </button>
+    </div>
+
+    <div id="watcherSection" class="section hidden">
+      <div class="top-bar">
+        <div>
+          <span class="dot green"></span>
+          <strong id="loggedInAs" style="font-size: 13px"></strong>
+        </div>
+        <button class="secondary" onclick="handleLogout()">Logout</button>
+      </div>
+
+      <div class="mode-toggle-bar">
+        <label style="margin: 0">Project Selection</label>
+        <button
+          class="secondary sm"
+          id="toggleModeBtn"
+          onclick="toggleProjectMode()"
+          style="padding: 2px 8px; font-size: 10px"
+        >
+          + New Project
+        </button>
+      </div>
+
+      <div id="selectProjectContainer">
+        <select id="projectSelect" onchange="handleProjectChange()">
+          <option value="">-- Loading projects... --</option>
+        </select>
+      </div>
+
+      <div id="versionHistorySection" class="hidden">
+        <label>Cloud Version History</label>
+        <div id="versionList" class="version-container"></div>
+      </div>
+
+      <div id="createProjectContainer" class="hidden">
+        <input
+          type="text"
+          id="newProjectName"
+          placeholder="Enter new project name (e.g. Summer Trap Beat)"
+        />
+      </div>
+
+      <label>Project Folder to Watch</label>
+      <div class="row">
+        <input
+          type="text"
+          id="folderPath"
+          placeholder="No folder selected"
+          readonly
+        />
+        <button class="primary sm" onclick="handleSelectFolder()">
+          Browse
+        </button>
+      </div>
+
+      <button class="primary" id="startBtn" onclick="handleStartWatching()">
+        Start Watching
+      </button>
+      <button
+        class="primary hidden"
+        id="stopBtn"
+        onclick="handleStopWatching()"
+        style="background: #555"
+      >
+        Stop Watching
+      </button>
+
+      <div style="margin-top: 12px; display: flex; align-items: center">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText" style="font-size: 12px; color: #555"
+          >Not watching</span
+        >
+      </div>
+
+      <div id="progressWrap" class="progress-wrap hidden">
+        <div class="progress-label">
+          Uploading snapshot... <span id="progressPct">0</span>%
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <div
+        style="
+          font-size: 11px;
+          font-weight: 600;
+          margin-top: 12px;
+          margin-bottom: 4px;
+        "
+      >
+        Activity Log
+      </div>
+      <div class="log" id="activityLog"><p>Ready.</p></div>
+    </div>
+
+    <script>
+      let currentUser = null;
+      let isCreateMode = false;
+
+      function log(msg) {
+        const div = document.getElementById("activityLog");
+        const p = document.createElement("p");
+        p.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+        div.appendChild(p);
+        div.scrollTop = div.scrollHeight;
+      }
+
+      function setStatus(text, colorClass) {
+        document.getElementById("statusText").textContent = text;
+        const dot = document.getElementById("statusDot");
+        dot.className = "dot " + colorClass;
+      }
+
+      function toggleProjectMode() {
+        isCreateMode = !isCreateMode;
+        const selectCont = document.getElementById("selectProjectContainer");
+        const createCont = document.getElementById("createProjectContainer");
+        const versionCont = document.getElementById("versionHistorySection");
+        const btn = document.getElementById("toggleModeBtn");
+        const startBtn = document.getElementById("startBtn");
+
+        if (isCreateMode) {
+          selectCont.classList.add("hidden");
+          versionCont.classList.add("hidden");
+          createCont.classList.remove("hidden");
+          btn.textContent = "Back to List";
+          startBtn.textContent = "Create & Start Watching";
+        } else {
+          selectCont.classList.remove("hidden");
+          createCont.classList.add("hidden");
+          btn.textContent = "+ New Project";
+          startBtn.textContent = "Start Watching";
+          handleProjectChange(); // Trigger version load if project already selected
+        }
+      }
+
+      async function handleLogin() {
+        const email = document.getElementById("emailInput").value.trim();
+        const password = document.getElementById("passwordInput").value;
+        const btn = document.getElementById("loginBtn");
+        const errDiv = document.getElementById("loginError");
+
+        if (!email || !password) {
+          errDiv.textContent = "Please enter email and password";
+          errDiv.classList.remove("hidden");
+          return;
+        }
+
+        btn.textContent = "Logging in...";
+        btn.disabled = true;
+        errDiv.classList.add("hidden");
+
+        const result = await window.electronAPI.login({ email, password });
+
+        if (result.success) {
+          currentUser = result.user;
+          document.getElementById("loginSection").classList.add("hidden");
+          document.getElementById("watcherSection").classList.remove("hidden");
+          document.getElementById("loggedInAs").textContent = currentUser.email;
+          log("Logged in as " + currentUser.email);
+          await loadProjects();
+        } else {
+          errDiv.textContent = result.error;
+          errDiv.classList.remove("hidden");
+          btn.textContent = "Login";
+          btn.disabled = false;
+        }
+      }
+
+      async function loadProjects() {
+        const sel = document.getElementById("projectSelect");
+        sel.innerHTML = "<option value=''>-- Loading... --</option>";
+        const result = await window.electronAPI.getProjects();
+
+        if (result.success && result.projects.length > 0) {
+          sel.innerHTML = "<option value=''>-- Select a project --</option>";
+          result.projects.forEach((p) => {
+            const opt = document.createElement("option");
+            opt.value = p.id;
+            opt.textContent = p.name || "Untitled Project";
+            opt.setAttribute("data-name", p.name);
+            sel.appendChild(opt);
+          });
+          log(`Loaded ${result.projects.length} project(s) from cloud.`);
+        } else {
+          sel.innerHTML = "<option value=''>No projects found</option>";
+        }
+      }
+
+      // Handle Project Change & Load Versions
+      async function handleProjectChange() {
+        const projectId = document.getElementById("projectSelect").value;
+        const versionCont = document.getElementById("versionHistorySection");
+        const list = document.getElementById("versionList");
+
+        if (!projectId || isCreateMode) {
+          versionCont.classList.add("hidden");
+          return;
+        }
+
+        versionCont.classList.remove("hidden");
+        list.innerHTML =
+          "<p style='padding:8px; color:#888'>Fetching versions...</p>";
+
+        const result = await window.electronAPI.getVersions(projectId);
+
+        if (result.success && result.versions.length > 0) {
+          list.innerHTML = "";
+          result.versions.forEach((v) => {
+            const div = document.createElement("div");
+            div.className = "version-item";
+            div.innerHTML = `
+              <span>${v.message}</span>
+              <button onclick='handleDownload("${v.id}")'>Download</button>
+            `;
+
+            div.querySelector("button").onclick = () =>
+              handleDownload(v.manifest);
+            list.appendChild(div);
+          });
+        } else {
+          list.innerHTML =
+            "<p style='padding:8px; color:#888'>No versions found.</p>";
+        }
+      }
+
+      //  Handle Download Version
+      async function handleDownload(manifest) {
+        log("Restoration initiated...");
+        const downloadPath = await window.electronAPI.selectFolder();
+
+        if (!downloadPath) {
+          log("Download cancelled by user.");
+          return;
+        }
+
+        setStatus("Downloading files...", "yellow");
+        const result = await window.electronAPI.downloadVersion({
+          manifest,
+          downloadPath,
+        });
+
+        if (result.success) {
+          log(`✓ Restoration successful to: ${downloadPath}`);
+          alert("Project successfully restored to local folder.");
+        } else {
+          log(`✗ Restoration failed: ${result.error}`);
+          alert("Error downloading version: " + result.error);
+        }
+        setStatus("Not watching", "");
+      }
+
+      async function handleSelectFolder() {
+        const folder = await window.electronAPI.selectFolder();
+        if (folder) {
+          document.getElementById("folderPath").value = folder;
+          log("Target folder set: " + folder);
+        }
+      }
+
+      async function handleStartWatching() {
+        const folder = document.getElementById("folderPath").value;
+        if (!folder) {
+          alert("Please select your project folder.");
+          return;
+        }
+
+        let projectId;
+        let projectName;
+
+        if (isCreateMode) {
+          projectName = document.getElementById("newProjectName").value.trim();
+          if (!projectName) {
+            alert("Please name your new project.");
+            return;
+          }
+
+          const response = await window.electronAPI.createProject({
+            projectName,
+            folderPath: folder,
+          });
+
+          if (response.success) {
+            projectId = response.projectId;
+            log(`Success: Project "${projectName}" initialized.`);
+            //  back to list mode and refresh
+            isCreateMode = false;
+            await loadProjects();
+            document.getElementById("projectSelect").value = projectId;
+            toggleProjectMode();
+          } else {
+            alert("Error: " + response.error);
+            return;
+          }
+        } else {
+          const sel = document.getElementById("projectSelect");
+          if (!sel.value) {
+            alert("Please select a project to sync.");
+            return;
+          }
+          projectId = sel.value;
+          projectName =
+            sel.options[sel.selectedIndex].getAttribute("data-name");
+        }
+
+        const result = await window.electronAPI.startWatching({
+          folderPath: folder,
+          projectId: projectId,
+          projectName: projectName,
+        });
+
+        if (result.success) {
+          document.getElementById("startBtn").classList.add("hidden");
+          document.getElementById("stopBtn").classList.remove("hidden");
+          setStatus("Watching for changes...", "green");
+          log(`Watcher active for ${projectName}.`);
+        }
+      }
+
+      async function handleStopWatching() {
+        await window.electronAPI.stopWatching();
+        document.getElementById("startBtn").classList.remove("hidden");
+        document.getElementById("stopBtn").classList.add("hidden");
+        setStatus("Not watching", "");
+        log("Sync paused.");
+      }
+
+      function handleLogout() {
+        currentUser = null;
+        document.getElementById("loginSection").classList.remove("hidden");
+        document.getElementById("watcherSection").classList.add("hidden");
+        document.getElementById("loginBtn").textContent = "Login";
+        document.getElementById("loginBtn").disabled = false;
+        log("Logged out.");
+      }
+
+      // IPC Listeners
+      window.electronAPI.onSnapshotStarted(() => {
+        setStatus("Syncing to cloud...", "yellow");
+        document.getElementById("progressWrap").classList.remove("hidden");
+      });
+
+      window.electronAPI.onSnapshotComplete(() => {
+        setStatus("Watching for changes...", "green");
+        log("✓ Cloud sync complete.");
+        document.getElementById("progressWrap").classList.add("hidden");
+        handleProjectChange(); // Refresh version list after sync
+      });
+
+      window.electronAPI.onSnapshotError((d) => {
+        setStatus("Sync Error", "yellow");
+        log("✗ Sync failed: " + d.error);
+        document.getElementById("progressWrap").classList.add("hidden");
+      });
+
+      //  auto resume listern
+      window.electronAPI.onAutoResume(async (data) => {
+        log(`Auto-resumed watching: ${data.name}`);
+
+        // Set UI state
+        document.getElementById("folderPath").value = data.path;
+        document.getElementById("projectSelect").value = data.projectId;
+
+        // Toggle buttons
+        document.getElementById("startBtn").classList.add("hidden");
+        document.getElementById("stopBtn").classList.remove("hidden");
+
+        setStatus("Watching for changes (Auto-resumed)", "green");
+
+        // Refresh version list
+        handleProjectChange();
+      });
+    </script>
+  </body>
+</html>
